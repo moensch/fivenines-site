@@ -93,7 +93,7 @@
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 32px; }
   .tile { position: relative; padding: 16px 18px 18px; }
   .tile h3 { margin: 0 0 6px; font-size: 17px; display: flex; align-items: center; gap: 10px; }
-  .tile h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; flex: none;
+  .tile h3::before { content: ""; width: 10px; height: 10px; border-radius: 50%; flex: none; align-self: flex-start; margin-top: .45em;
                      background: var(--c); box-shadow: 0 0 8px var(--c); }
   .tile p { margin: 0; color: var(--dim); font-size: 15px; line-height: 1.5; }
   .tile .eg { display: block; margin-top: 8px; font-family: var(--mono); font-size: 13px; color: var(--c); }
@@ -164,8 +164,8 @@
       <span class="eg">› SEV-1 declared</span>
     </div>
     <div class="panel tile" style="--c: var(--dim)">
-      <h3>Blameless postmortem</h3>
-      <p>Game over brings a timeline, the impact, a root cause (it's DNS) and action items nobody will do.</p>
+      <h3>Postmortem</h3>
+      <p>Game over brings a blameless one: timeline, impact, root cause (it's DNS), action items nobody will do.</p>
       <span class="eg">› contributing factors</span>
     </div>
   </div>
