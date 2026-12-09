@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#090d13">
 <title>Five Nines: Shout to Keep Prod Up</title>
+<meta name="apple-itunes-app" content="app-id=6844782285">
 <meta name="description" content="Five Nines is a co-op shouting party game for DevOps teams. One phone each, same room: yell instructions at each other and keep uptime at 99.999%.">
 <link rel="canonical" href="https://fivenines.moens.ch/">
 <meta property="og:type" content="website">
@@ -31,6 +32,9 @@
   "operatingSystem": "iOS",
   "applicationCategory": "GameApplication",
   "author": { "@type": "Person", "name": "Samuel Suter", "url": "https://moens.ch/" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "installUrl": "https://apps.apple.com/app/id6844782285",
+  "downloadUrl": "https://apps.apple.com/app/id6844782285",
   "privacyPolicy": "https://fivenines.moens.ch/privacy/"
 }
 </script>
@@ -85,7 +89,10 @@
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
   @keyframes alarm { 0% { opacity: 1; } 100% { opacity: .2; } }
   .status-line { margin-top: 16px; font-family: var(--mono); font-size: 14px; color: var(--dim); }
-  .status-line b { color: var(--amber); font-weight: 600; }
+  .status-line b { color: var(--green); font-weight: 600; }
+  .store { display: block; width: max-content; margin: 0 auto 28px; padding: 12px 22px; border-radius: 14px;
+           background: var(--green); color: var(--bg); font-weight: 700; text-decoration: none;
+           box-shadow: 0 0 24px rgba(61,219,133,.35); }
 
   .intro { margin: 0 0 28px; font-size: 18px; }
   h2 { font-family: var(--mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
@@ -128,8 +135,10 @@
     <div class="label">prod · uptime</div>
     <div class="uptime" aria-label="99.999 percent">99.99<span class="last">9</span><span class="pct">%</span></div>
     <div class="leds" aria-hidden="true"><span class="led"></span><span class="led"></span><span class="led"></span><span class="led"></span><span class="led red"></span></div>
-    <div class="status-line">STATUS: <b>in private beta (TestFlight)</b></div>
+    <div class="status-line">STATUS: <b>live on the App Store</b></div>
   </section>
+
+  <a class="store" href="https://apps.apple.com/app/id6844782285">Free on the App Store</a>
 
   <p class="intro">A co-op shouting party game for DevOps teams. Everyone in the room gets a phone full of
      knobs, toggles and big red buttons, and a stream of instructions that are mostly for
@@ -150,7 +159,7 @@
     </div>
     <div class="panel tile" style="--c: var(--amber)">
       <h3>Hazards</h3>
-      <p>Pages flood your screen, labels glitch on flaky VPN, prod catches fire (shake it out).</p>
+      <p>Pages flood your screen, labels turn to mojibake, prod catches fire (shake it out).</p>
       <span class="eg">› 47 new notifications</span>
     </div>
     <div class="panel tile" style="--c: var(--violet)">
