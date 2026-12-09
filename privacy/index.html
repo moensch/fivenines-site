@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Five Nines: Privacy</title>
-<meta name="description" content="Five Nines has no accounts, no ads and no tracking. Phones talk to each other on the local network; game logs stay on the phones.">
+<meta name="description" content="Five Nines has no accounts, no ads and no tracking. Phones talk to each other on the local network or through a relay you run; game logs stay with the players.">
 <link rel="canonical" href="https://fivenines.moens.ch/privacy/">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
@@ -21,28 +21,42 @@
 <body>
 <p><a href="../">← Five Nines</a></p>
 <h1>Five Nines: Privacy Policy</h1>
-<p><em>Last updated: 8 December 2026</em></p>
+<p><em>Last updated: 8 December 2026 (internet play, log collection on the host)</em></p>
 <p>Five Nines does not collect personal data, and nothing is sent to me or anyone else unless you
 choose to send it.</p>
 <ul>
   <li>No accounts, no sign-in. You pick a player name, that's it.</li>
   <li>No analytics, no tracking, no advertising, no third-party code.</li>
   <li>No in-app purchases.</li>
-  <li>The phones in a game talk to each other directly over the local network (Wi-Fi or Bluetooth,
-      using Apple's nearby connection framework). That's why iOS asks for "Local Network" access.
-      Nothing goes through a server on the internet.</li>
+  <li>In the same room, the phones in a game talk to each other directly over the local network
+      (Wi-Fi or Bluetooth, using Apple's nearby connection framework). That's why iOS asks for "Local
+      Network" access. Nothing goes through a server on the internet.</li>
+  <li>Playing over the internet is optional. Then the game's messages go through a relay server
+      that you or your team run and enter in the app. I don't run one for players, and I can't see
+      what goes through yours.</li>
 </ul>
+<h2>Internet play and relays</h2>
+<p>When you play over the internet, everything the phones in a game send each other passes through
+the relay you entered: player names, what was pressed, and at the end of a game the game logs (below).
+Whoever runs that relay can see which games exist, the random player ids that connect, and when.
+The relay software is public (<a href="https://github.com/moensch/fivenines-relay">source</a>) and
+doesn't store or log message contents. Only use a relay run by someone you trust, or
+<a href="../relay/">run your own</a>.</p>
 <h2>Game logs</h2>
 <p>To find bugs, every phone writes a log of each game: the player names in that game, which
 instructions came up, what was pressed and when, and connection timings. No other personal data.</p>
-<p>The logs stay on the phone. They only leave it if you send them to me yourself (today: by
-cable; a "Send logs" button may come later). Deleting the app deletes them.</p>
+<p>When a game ends, every phone sends its log of that game to the host's phone (the phone that
+started the game), over the same connection the game used. So the host's phone holds the logs of
+all players in that game. Nothing is sent to me or anyone else automatically.</p>
+<p>The host can share a game's logs with the <strong>Send logs</strong> button on the end screen
+(AirDrop, mail, …), for example to me to report a bug. That's up to the host. Deleting the app
+deletes the logs.</p>
 <h2>Crash reports</h2>
 <p>If you have turned on "Share with App Developers" in your device's settings, Apple may send me
 anonymous crash reports. TestFlight testers can also send feedback and screenshots through
 TestFlight. Both are Apple's features and covered by Apple's privacy policy.</p>
 <h2>Changes</h2>
-<p>If this ever changes (for example, playing over the internet), this page will say so first.</p>
+<p>If this ever changes, this page will say so first.</p>
 <p>Questions: <a href="mailto:fivenines@moens.ch">fivenines@moens.ch</a></p>
 </body>
 </html>
