@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Five Nines: Run your own relay</title>
+<meta name="description" content="Play Five Nines over the internet through a relay server you run yourself. Public source, Docker image, binaries for Linux and macOS.">
+<link rel="canonical" href="https://fivenines.moens.ch/relay/">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<style>
+  :root { --bg: #090d13; --card: #111821; --border: #1f2a37; --text: #e6edf5; --dim: #8594a8; --green: #3ddb85; }
+  html { background: var(--bg); }
+  body { font: 17px/1.6 -apple-system, system-ui, sans-serif; max-width: 640px; margin: 40px auto;
+         padding: 0 16px; color: var(--text); background: var(--bg); }
+  h1 { font-size: 28px; line-height: 1.2; } h2 { font-size: 20px; margin-top: 2em; }
+  em { color: var(--dim); } a { color: var(--green); }
+  code { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  p code, li code, td code { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
+        overflow-x: auto; }
+  .proud { border-left: 3px solid var(--green); padding: 2px 0 2px 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  td, th { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; }
+</style>
+</head>
+<body>
+<p><a href="../">← Five Nines</a></p>
+<h1>Run your own relay</h1>
+<p>Five Nines has no server. In the same room you don't need one: the phones talk to each other
+directly. To play with people somewhere else (say, coworkers on a video call), the phones meet on a
+small <strong>relay</strong> server that you or someone on your team runs. Everyone in the game enters
+the same relay in the app.</p>
+
+<p class="proud">The relay is <strong>proudly public</strong>:
+<a href="https://github.com/moensch/fivenines-relay">github.com/moensch/fivenines-relay</a>.
+About 700 lines of Go, public domain. Read it, fork it, run it anywhere. It knows no game rules
+(the host phone is the referee). It only forwards messages between the phones in a game and never logs
+what's in them.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li>A machine reachable from the internet: a small cloud VM, a home server, a Raspberry Pi.
+      The relay uses almost no CPU or memory.</li>
+  <li>A domain name pointing at it, and HTTPS. iPhones only connect to <code>wss://</code> on the
+      internet. <a href="https://caddyserver.com">Caddy</a> gets the certificate for you (below).</li>
+  <li>A secret, so strangers can't use your relay. Any long random string.</li>
+</ul>
+
+<h2>Option 1: Docker</h2>
+<p>Images are on GitHub's container registry, for amd64 and arm64:
+<code>ghcr.io/moensch/fivenines-relay</code>, tagged <code>latest</code>, <code>X.Y</code> and
+<code>vX.Y.Z</code>.</p>
+<pre><code>docker run -d --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -e RELAY_SECRET=change-me \
+  ghcr.io/moensch/fivenines-relay:latest</code></pre>
+<p>Prefer Compose? <a href="https://github.com/moensch/fivenines-relay/blob/main/deploy/compose.yaml"><code>deploy/compose.yaml</code></a>
+does the same. Put <code>RELAY_SECRET=…</code> in a <code>.env</code> file next to it and run
+<code>docker compose up -d</code>.</p>
+
+<h2>Option 2: a binary</h2>
+<p>Every <a href="https://github.com/moensch/fivenines-relay/releases">GitHub release</a> has
+ready-made binaries for Linux and macOS (amd64 and arm64), plus <code>checksums.txt</code>. No
+dependencies, one file.</p>
+<pre><code># pick the file for your system from the releases page, e.g. Linux on arm64:
+curl -LO https://github.com/moensch/fivenines-relay/releases/latest/download/checksums.txt
+curl -LO https://github.com/moensch/fivenines-relay/releases/download/v0.1.0/fivenines-relay_0.1.0_linux_arm64.tar.gz
+shasum -a 256 -c checksums.txt --ignore-missing
+tar xzf fivenines-relay_0.1.0_linux_arm64.tar.gz
+RELAY_SECRET=change-me ./fivenines-relay</code></pre>
+<p>Run it under systemd, launchd or whatever keeps services alive on your machine.</p>
+
+<h2>Option 3: build it yourself</h2>
+<pre><code>git clone https://github.com/moensch/fivenines-relay
+cd fivenines-relay
+CGO_ENABLED=0 go build ./cmd/fivenines-relay     # Go 1.27+
+# or: docker build -t fivenines-relay .</code></pre>
+
+<h2>HTTPS with Caddy</h2>
+<p>The relay speaks plain HTTP on port 8080. Put Caddy in front of it. It fetches the certificate
+by itself and passes WebSockets through as they are
+(<a href="https://github.com/moensch/fivenines-relay/blob/main/deploy/Caddyfile"><code>deploy/Caddyfile</code></a>):</p>
+<pre><code>relay.example.com {
+	reverse_proxy localhost:8080
+}</code></pre>
+<p>Check it from anywhere: <code>curl https://relay.example.com/healthz</code> answers
+<code>{"ok":true,"players":0,"rooms":0}</code>.</p>
+
+<h2>Set it in the app</h2>
+<ol>
+  <li>On the start screen, switch to <strong>Internet</strong>.</li>
+  <li>Tap the relay line under it (<em>no relay set · tap to set one</em>).</li>
+  <li>Enter the relay URL, e.g. <code>relay.example.com</code> (the app adds <code>wss://</code> and
+      <code>/ws</code>), and the secret.</li>
+  <li>Tap <strong>Check relay</strong>: it should say <em>✓ relay OK</em>.</li>
+</ol>
+<p>Everyone in the game enters the same relay and secret. The host starts the game, the others join by
+typing its code.</p>
+
+<h2>Settings</h2>
+<table>
+  <tr><th>Env / flag</th><th>Default</th><th></th></tr>
+  <tr><td><code>RELAY_SECRET</code></td><td><em>none</em></td><td>shared secret the app sends. Set it on any public server.</td></tr>
+  <tr><td><code>RELAY_ADDR</code> / <code>-addr</code></td><td><code>:8080</code></td><td>listen address</td></tr>
+  <tr><td><code>RELAY_MAX_PLAYERS</code></td><td>8</td><td>players per game, host included</td></tr>
+  <tr><td><code>RELAY_MAX_ROOMS</code></td><td>1000</td><td>games at the same time</td></tr>
+  <tr><td><code>RELAY_HOST_GRACE</code></td><td><code>2m</code></td><td>how long a game waits for a host whose phone dropped</td></tr>
+</table>
+<p>The full list, the protocol and the tests are in the
+<a href="https://github.com/moensch/fivenines-relay#readme">README</a>.</p>
+
+<h2>Just trying it out</h2>
+<p>On a laptop on the same Wi-Fi as the phones, no HTTPS needed:</p>
+<pre><code>go run ./cmd/fivenines-relay</code></pre>
+<p>Then enter <code>ws://&lt;laptop IP&gt;:8080</code> as the relay URL. (For a game in one room,
+plain nearby play is simpler.)</p>
+
+<h2>What the relay can see</h2>
+<p>Whoever runs a relay can see which games exist (their codes), the player ids that connect, and
+when. The relay forwards the game's messages (player names, what was pressed and, when a game ends,
+every player's game log for the host) without storing or logging them. Its own log is
+JSON lines on stdout: games opened and closed, joins and leaves, message counts. Run it yourself, or
+use one run by someone you trust. More in the <a href="../privacy/">privacy policy</a>.</p>
+
+<p>Questions: <a href="mailto:fivenines@moens.ch">fivenines@moens.ch</a></p>
+</body>
+</html>
