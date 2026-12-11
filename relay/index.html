@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>Five Nines: Run your own relay</title>
 <meta name="apple-itunes-app" content="app-id=6844782285">
-<meta name="description" content="Play Five Nines over the internet through a relay server you run yourself. Public source, Docker image, binaries for Linux and macOS.">
+<meta name="description" content="Play Five Nines over the internet through a relay server you run yourself. Public source, Docker image, binaries for Linux and macOS, or a travel router with no internet at all.">
 <link rel="canonical" href="https://fivenines.moens.ch/relay/">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
@@ -25,6 +25,8 @@
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   td, th { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--dim); font-weight: 600; }
+  h3 { font-size: 17px; margin-top: 1.6em; }
+  .scroll { overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -34,6 +36,9 @@
 directly. To play with people somewhere else (say, coworkers on a video call), the phones meet on a
 small <strong>relay</strong> server that you or someone on your team runs. Everyone in the game enters
 the same relay in the app.</p>
+
+<p>No internet where you are? Run the relay on a <a href="#router">travel router</a> and play over
+its Wi-Fi.</p>
 
 <p class="proud">The relay is <strong>proudly public</strong>:
 <a href="https://github.com/moensch/fivenines-relay">github.com/moensch/fivenines-relay</a>.
@@ -64,13 +69,14 @@ does the same. Put <code>RELAY_SECRET=…</code> in a <code>.env</code> file nex
 
 <h2>Option 2: a binary</h2>
 <p>Every <a href="https://github.com/moensch/fivenines-relay/releases">GitHub release</a> has
-ready-made binaries for Linux and macOS (amd64 and arm64), plus <code>checksums.txt</code>. No
+ready-made binaries for Linux and macOS (amd64 and arm64), Linux on MIPS routers
+(<code>mipsle</code>), plus <code>checksums.txt</code>. No
 dependencies, one file.</p>
 <pre><code># pick the file for your system from the releases page, e.g. Linux on arm64:
 curl -LO https://github.com/moensch/fivenines-relay/releases/latest/download/checksums.txt
-curl -LO https://github.com/moensch/fivenines-relay/releases/download/v0.1.0/fivenines-relay_0.1.0_linux_arm64.tar.gz
+curl -LO https://github.com/moensch/fivenines-relay/releases/download/v0.2.0/fivenines-relay_0.2.0_linux_arm64.tar.gz
 shasum -a 256 -c checksums.txt --ignore-missing
-tar xzf fivenines-relay_0.1.0_linux_arm64.tar.gz
+tar xzf fivenines-relay_0.2.0_linux_arm64.tar.gz
 RELAY_SECRET=change-me ./fivenines-relay</code></pre>
 <p>Run it under systemd, launchd or whatever keeps services alive on your machine.</p>
 
@@ -118,6 +124,89 @@ typing its code.</p>
 <pre><code>go run ./cmd/fivenines-relay</code></pre>
 <p>Then enter <code>ws://&lt;laptop IP&gt;:8080</code> as the relay URL. (For a game in one room,
 plain nearby play is simpler.)</p>
+
+<h2 id="router">No internet: a travel router</h2>
+<p>A small travel router makes a pocket-sized Five Nines server. The phones join the router's Wi-Fi
+and play through the relay running on the router itself. No internet, no laptop, no cloud server.
+Handy on a train, at a campsite, or at an offsite where the venue Wi-Fi stops phones from seeing each
+other (hotel and conference networks often do). Plug the router into a power bank and play.</p>
+<p>You need a router running <a href="https://openwrt.org">OpenWrt</a> or firmware based on it (most
+GL.iNet travel routers), and a Mac or Linux computer for a one-time setup over SSH. The relay is one
+small file and uses almost no memory or CPU while idle. The steps below use a GL.iNet Opal
+(GL-SFT1200); on other routers only the file and a few quirks differ.</p>
+
+<h3>1. Find the right file for your router</h3>
+<p>Log in to the router (step 2) and run <code>uname -m</code>. If it says <code>mips</code>, also
+check the byte order: this prints <code>1</code> for little-endian (<code>mipsle</code>) and
+<code>2</code> for big-endian.</p>
+<pre><code>hexdump -s 5 -n 1 -e '1/1 "%d\n"' /bin/busybox</code></pre>
+<div class="scroll">
+<table>
+  <tr><th><code>uname -m</code></th><th>Examples</th><th>Release file</th></tr>
+  <tr><td><code>mips</code>, little-endian</td><td>GL.iNet Opal, MediaTek MT7621/MT7628</td><td><code>linux_mipsle</code></td></tr>
+  <tr><td><code>aarch64</code></td><td>GL.iNet Beryl AX, Raspberry Pi 4</td><td><code>linux_arm64</code></td></tr>
+  <tr><td><code>mips</code>, big-endian</td><td>older Atheros/QCA</td><td><em>build:</em> <code>GOARCH=mips GOMIPS=softfloat</code></td></tr>
+  <tr><td><code>armv7l</code></td><td>Cortex-A7/A9 routers</td><td><em>build:</em> <code>GOARCH=arm GOARM=7</code></td></tr>
+</table>
+</div>
+<p>Download it from the <a href="https://github.com/moensch/fivenines-relay/releases">releases
+page</a>. A wrong file just refuses to start (<em>Exec format error</em>), so trying one does no harm.
+To build it yourself (Option 3), e.g. for <code>mipsle</code>:</p>
+<pre><code>CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat \
+  go build -trimpath -ldflags "-s -w" -o fivenines-relay ./cmd/fivenines-relay</code></pre>
+<p><code>GOMIPS=softfloat</code> matters: many router chips have no floating-point unit (the Opal
+doesn't), and Go's default build can crash on them.</p>
+
+<h3>2. Log in over SSH</h3>
+<p>Set an admin password in the router's web UI first. Routers with older firmware run an old SSH
+server (Dropbear) that needs two tweaks before a current Mac or Linux will talk to it: allow its
+<code>ssh-rsa</code> host key, and use an RSA key instead of ed25519. Make a key just for the router
+and install it once (asks for the router password):</p>
+<pre><code>ssh-keygen -t rsa -b 3072 -f ~/.ssh/id_rsa_router
+ssh -o HostKeyAlgorithms=+ssh-rsa root@192.168.8.1 \
+  'cat >> /etc/dropbear/authorized_keys &amp;&amp; chmod 600 /etc/dropbear/authorized_keys' \
+  &lt; ~/.ssh/id_rsa_router.pub</code></pre>
+<p>Then add this to <code>~/.ssh/config</code>, so plain <code>ssh router</code> works:</p>
+<pre><code>Host router
+    HostName 192.168.8.1
+    User root
+    IdentityFile ~/.ssh/id_rsa_router
+    IdentitiesOnly yes
+    HostKeyAlgorithms +ssh-rsa
+    PubkeyAcceptedAlgorithms +ssh-rsa</code></pre>
+<p><code>192.168.8.1</code> is the GL.iNet default; stock OpenWrt uses <code>192.168.1.1</code>.
+<em>Tip: to stay online during setup, put the router in repeater mode (GL.iNet: Internet → Repeater)
+on your home Wi-Fi and connect your computer to the router's Wi-Fi.</em></p>
+
+<h3>3. Copy it over and start it at boot</h3>
+<p>From the unpacked release or the repo. The init script,
+<a href="https://github.com/moensch/fivenines-relay/blob/main/deploy/openwrt.init"><code>deploy/openwrt.init</code></a>,
+makes the relay an OpenWrt service: it starts at boot, restarts if it crashes, and logs to the system
+log.</p>
+<pre><code>scp -O fivenines-relay router:/usr/bin/fivenines-relay
+scp -O deploy/openwrt.init router:/etc/init.d/fivenines-relay
+ssh router 'chmod +x /usr/bin/fivenines-relay /etc/init.d/fivenines-relay'
+ssh router '/etc/init.d/fivenines-relay enable &amp;&amp; /etc/init.d/fivenines-relay start'
+curl http://192.168.8.1:9999/healthz     # {"ok":true,"players":0,"rooms":0}
+ssh router 'logread -e fivenines'        # its log</code></pre>
+<p><code>scp -O</code> uses the old copy protocol, because Dropbear has no SFTP. The relay listens on
+port 9999, because GL.iNet firmware already uses 8080. See what's taken with
+<code>ssh router netstat -tln</code> and change <code>-addr</code> in the init script if needed.</p>
+<p>To keep it through firmware upgrades (when you keep settings):</p>
+<pre><code>ssh router 'printf "%s\n" /usr/bin/fivenines-relay /etc/init.d/fivenines-relay /etc/dropbear/authorized_keys >> /etc/sysupgrade.conf'</code></pre>
+
+<h3>4. Play</h3>
+<p>Everyone joins the router's Wi-Fi and enters <code>ws://192.168.8.1:9999</code> as the relay (your
+router's address and port). Plain <code>ws://</code> is fine here: the traffic never leaves the router,
+so there's no certificate to set up, and OpenWrt's firewall already lets its own Wi-Fi reach it while
+blocking the network upstream.</p>
+<p>No secret is set, so anyone on the router's Wi-Fi can use the relay. Behind a Wi-Fi password that's
+usually fine. To require one anyway, uncomment the <code>RELAY_SECRET</code> line in the init script
+and enter the same secret in the app.</p>
+<p>The same guide, with more detail, is
+<a href="https://github.com/moensch/fivenines-relay/blob/main/docs/openwrt.md">docs/openwrt.md</a> in the
+repo. Got it running on another router? Tell me which one and what you had to change, or open a pull
+request.</p>
 
 <h2>What the relay can see</h2>
 <p>Whoever runs a relay can see which games exist (their codes), the player ids that connect, and
