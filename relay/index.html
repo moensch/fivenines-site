@@ -74,9 +74,9 @@ ready-made binaries for Linux and macOS (amd64 and arm64), Linux on MIPS routers
 dependencies, one file.</p>
 <pre><code># pick the file for your system from the releases page, e.g. Linux on arm64:
 curl -LO https://github.com/moensch/fivenines-relay/releases/latest/download/checksums.txt
-curl -LO https://github.com/moensch/fivenines-relay/releases/download/v0.1.0/fivenines-relay_0.1.0_linux_arm64.tar.gz
+curl -LO https://github.com/moensch/fivenines-relay/releases/download/v0.2.0/fivenines-relay_0.2.0_linux_arm64.tar.gz
 shasum -a 256 -c checksums.txt --ignore-missing
-tar xzf fivenines-relay_0.1.0_linux_arm64.tar.gz
+tar xzf fivenines-relay_0.2.0_linux_arm64.tar.gz
 RELAY_SECRET=change-me ./fivenines-relay</code></pre>
 <p>Run it under systemd, launchd or whatever keeps services alive on your machine.</p>
 
