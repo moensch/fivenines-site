@@ -1,0 +1,5 @@
+{"servers":[
+  {"name":"US East","url":"wss://us-east-1.99999.moens.ch/g/{game}","codes":"100-399"},
+  {"name":"US West","url":"wss://us-west-2.99999.moens.ch/g/{game}","codes":"400-699"},
+  {"name":"Europe","url":"wss://eu-central-1.99999.moens.ch/g/{game}","codes":"700-999"}
+]}
