@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>Five Nines: Privacy</title>
 <meta name="apple-itunes-app" content="app-id=6844782285">
-<meta name="description" content="Five Nines has no accounts, no ads and no tracking. Phones talk to each other on the local network or through a relay you run; game logs stay with the players.">
+<meta name="description" content="Five Nines has no accounts, no ads and no tracking. Phones talk to each other on the local network or over the internet through the official Five Nines servers (or one you run); servers keep a log for 30 days.">
 <link rel="canonical" href="https://fivenines.moens.ch/privacy/">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
@@ -22,33 +22,38 @@
 <body>
 <p><a href="../">← Five Nines</a></p>
 <h1>Five Nines: Privacy Policy</h1>
-<p><em>Last updated: 8 December 2026 (internet play, log collection on the host)</em></p>
-<p>Five Nines does not collect personal data, and nothing is sent to me or anyone else unless you
-choose to send it.</p>
+<p><em>Last updated: 13 December 2026 (official Five Nines servers)</em></p>
+<p>Five Nines has no accounts and no analytics. Nothing is sent to me unless you play over the
+internet on the official Five Nines servers (below) or choose to send it.</p>
 <ul>
   <li>No accounts, no sign-in. You pick a player name, that's it.</li>
   <li>No analytics, no tracking, no advertising, no third-party code.</li>
   <li>No in-app purchases.</li>
   <li>In the same room, the phones in a game talk to each other directly over the local network
       (Wi-Fi or Bluetooth, using Apple's nearby connection framework). That's why iOS asks for "Local
-      Network" access. Nothing goes through a server on the internet.</li>
-  <li>Playing over the internet is optional. Then the game's messages go through a relay server
-      that you or your team run and enter in the app. I don't run one for players, and I can't see
-      what goes through yours.</li>
+      Network" access. Nothing goes through a server.</li>
+  <li>Playing over the internet is optional. By default the game's messages go through the
+      official Five Nines servers (in the EU and the US), which I run. You can also use a server
+      or relay that you or your team run and enter in the app.</li>
 </ul>
-<h2>Internet play and relays</h2>
+<h2>Internet play: official servers, your own server or relay</h2>
 <p>When you play over the internet, everything the phones in a game send each other passes through
-the relay you entered: player names, what was pressed, and at the end of a game the game logs (below).
-Whoever runs that relay can see which games exist, the random player ids that connect, and when.
-The relay software is public (<a href="https://github.com/moensch/fivenines-relay">source</a>) and
-doesn't store or log message contents. Only use a relay run by someone you trust, or
-<a href="../relay/">run your own</a>.</p>
+the server: player names, what was pressed, and at the end of a game the game logs (below).</p>
+<p><strong>On the official Five Nines servers</strong> (run by me, hosted on AWS in the EU and the US)
+the game also runs on the server. The server keeps a log of each game: game code, player names,
+random player ids, what was pressed and when, and connection timings. <strong>These logs are
+deleted after 30 days.</strong> Nothing else is stored: no accounts, no
+analytics, nothing shared with third parties. I only look at them to find bugs.</p>
+<p><strong>On a server or relay you or your team run</strong>, whoever runs it can see the same
+things. The relay software is public
+(<a href="https://github.com/moensch/fivenines-relay">source</a>) and doesn't store or log message
+contents. Only use one run by someone you trust, or <a href="../relay/">run your own</a>.</p>
 <h2>Game logs</h2>
 <p>To find bugs, every phone writes a log of each game: the player names in that game, which
 instructions came up, what was pressed and when, and connection timings. No other personal data.</p>
 <p>When a game ends, every phone sends its log of that game to the host's phone (the phone that
 started the game), over the same connection the game used. So the host's phone holds the logs of
-all players in that game. Nothing is sent to me or anyone else automatically.</p>
+all players in that game. Nothing is sent to me automatically (the server logs above are separate).</p>
 <p>The host can share a game's logs with the <strong>Send logs</strong> button on the end screen
 (AirDrop, mail, …), for example to me to report a bug. That's up to the host. Deleting the app
 deletes the logs.</p>
