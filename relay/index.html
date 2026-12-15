@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Five Nines: Run your own relay</title>
+<title>Five Nines: Run your own server or relay</title>
 <meta name="apple-itunes-app" content="app-id=6844782285">
-<meta name="description" content="Play Five Nines over the internet through a relay server you run yourself. Public source, Docker image, binaries for Linux and macOS, or a travel router with no internet at all.">
+<meta name="description" content="Most groups need nothing extra. Run Five Nines on a big screen, without internet or on your own machine: the Mac and Apple TV app, the Linux server, or the relay.">
 <link rel="canonical" href="https://fivenines.moens.ch/relay/">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
@@ -31,190 +31,107 @@
 </head>
 <body>
 <p><a href="../">← Five Nines</a></p>
-<h1>Run your own relay</h1>
-<p>Five Nines has no server. In the same room you don't need one: the phones talk to each other
-directly. To play with people somewhere else (say, coworkers on a video call), the phones meet on a
-small <strong>relay</strong> server that you or someone on your team runs. Everyone in the game enters
-the same relay in the app.</p>
-
-<p>No internet where you are? Run the relay on a <a href="#router">travel router</a> and play over
-its Wi-Fi.</p>
-
-<p class="proud">The relay is <strong>proudly public</strong>:
-<a href="https://github.com/moensch/fivenines-relay">github.com/moensch/fivenines-relay</a>.
-About 700 lines of Go, public domain. Read it, fork it, run it anywhere. It knows no game rules
-(the host phone is the referee). It only forwards messages between the phones in a game and never logs
-what's in them.</p>
-
-<h2>What you need</h2>
-<ul>
-  <li>A machine reachable from the internet: a small cloud VM, a home server, a Raspberry Pi.
-      The relay uses almost no CPU or memory.</li>
-  <li>A domain name pointing at it, and HTTPS. iPhones only connect to <code>wss://</code> on the
-      internet. <a href="https://caddyserver.com">Caddy</a> gets the certificate for you (below).</li>
-  <li>A secret, so strangers can't use your relay. Any long random string.</li>
-</ul>
-
-<h2>Option 1: Docker</h2>
-<p>Images are on GitHub's container registry, for amd64 and arm64:
-<code>ghcr.io/moensch/fivenines-relay</code>, tagged <code>latest</code>, <code>X.Y</code> and
-<code>vX.Y.Z</code>.</p>
-<pre><code>docker run -d --restart unless-stopped \
-  -p 127.0.0.1:8080:8080 \
-  -e RELAY_SECRET=change-me \
-  ghcr.io/moensch/fivenines-relay:latest</code></pre>
-<p>Prefer Compose? <a href="https://github.com/moensch/fivenines-relay/blob/main/deploy/compose.yaml"><code>deploy/compose.yaml</code></a>
-does the same. Put <code>RELAY_SECRET=…</code> in a <code>.env</code> file next to it and run
-<code>docker compose up -d</code>.</p>
-
-<h2>Option 2: a binary</h2>
-<p>Every <a href="https://github.com/moensch/fivenines-relay/releases">GitHub release</a> has
-ready-made binaries for Linux and macOS (amd64 and arm64), Linux on MIPS routers
-(<code>mipsle</code>), plus <code>checksums.txt</code>. No
-dependencies, one file.</p>
-<pre><code># pick the file for your system from the releases page, e.g. Linux on arm64:
-curl -LO https://github.com/moensch/fivenines-relay/releases/latest/download/checksums.txt
-curl -LO https://github.com/moensch/fivenines-relay/releases/download/v0.2.0/fivenines-relay_0.2.0_linux_arm64.tar.gz
-shasum -a 256 -c checksums.txt --ignore-missing
-tar xzf fivenines-relay_0.2.0_linux_arm64.tar.gz
-RELAY_SECRET=change-me ./fivenines-relay</code></pre>
-<p>Run it under systemd, launchd or whatever keeps services alive on your machine.</p>
-
-<h2>Option 3: build it yourself</h2>
-<pre><code>git clone https://github.com/moensch/fivenines-relay
-cd fivenines-relay
-CGO_ENABLED=0 go build ./cmd/fivenines-relay     # Go 1.27+
-# or: docker build -t fivenines-relay .</code></pre>
-
-<h2>HTTPS with Caddy</h2>
-<p>The relay speaks plain HTTP on port 8080. Put Caddy in front of it. It fetches the certificate
-by itself and passes WebSockets through as they are
-(<a href="https://github.com/moensch/fivenines-relay/blob/main/deploy/Caddyfile"><code>deploy/Caddyfile</code></a>):</p>
-<pre><code>relay.example.com {
-	reverse_proxy localhost:8080
-}</code></pre>
-<p>Check it from anywhere: <code>curl https://relay.example.com/healthz</code> answers
-<code>{"ok":true,"players":0,"rooms":0}</code>.</p>
-
-<h2>Set it in the app</h2>
-<ol>
-  <li>On the start screen, switch to <strong>Internet</strong>.</li>
-  <li>Tap the relay line under it (<em>no relay set · tap to set one</em>).</li>
-  <li>Enter the relay URL, e.g. <code>relay.example.com</code> (the app adds <code>wss://</code> and
-      <code>/ws</code>), and the secret.</li>
-  <li>Tap <strong>Check relay</strong>: it should say <em>✓ relay OK</em>.</li>
-</ol>
-<p>Everyone in the game enters the same relay and secret. The host starts the game, the others join by
-typing its code.</p>
-
-<h2>Settings</h2>
-<table>
-  <tr><th>Env / flag</th><th>Default</th><th></th></tr>
-  <tr><td><code>RELAY_SECRET</code></td><td><em>none</em></td><td>shared secret the app sends. Set it on any public server.</td></tr>
-  <tr><td><code>RELAY_ADDR</code> / <code>-addr</code></td><td><code>:8080</code></td><td>listen address</td></tr>
-  <tr><td><code>RELAY_MAX_PLAYERS</code></td><td>8</td><td>players per game, host included</td></tr>
-  <tr><td><code>RELAY_MAX_ROOMS</code></td><td>1000</td><td>games at the same time</td></tr>
-  <tr><td><code>RELAY_HOST_GRACE</code></td><td><code>2m</code></td><td>how long a game waits for a host whose phone dropped</td></tr>
-</table>
-<p>The full list, the protocol and the tests are in the
-<a href="https://github.com/moensch/fivenines-relay#readme">README</a>.</p>
-
-<h2>Just trying it out</h2>
-<p>On a laptop on the same Wi-Fi as the phones, no HTTPS needed:</p>
-<pre><code>go run ./cmd/fivenines-relay</code></pre>
-<p>Then enter <code>ws://&lt;laptop IP&gt;:8080</code> as the relay URL. (For a game in one room,
-plain nearby play is simpler.)</p>
-
-<h2 id="router">No internet: a travel router</h2>
-<p>A small travel router makes a pocket-sized Five Nines server. The phones join the router's Wi-Fi
-and play through the relay running on the router itself. No internet, no laptop, no cloud server.
-Handy on a train, at a campsite, or at an offsite where the venue Wi-Fi stops phones from seeing each
-other (hotel and conference networks often do). Plug the router into a power bank and play.</p>
-<p>You need a router running <a href="https://openwrt.org">OpenWrt</a> or firmware based on it (most
-GL.iNet travel routers), and a Mac or Linux computer for a one-time setup over SSH. The relay is one
-small file and uses almost no memory or CPU while idle. The steps below use a GL.iNet Opal
-(GL-SFT1200); on other routers only the file and a few quirks differ.</p>
-
-<h3>1. Find the right file for your router</h3>
-<p>Log in to the router (step 2) and run <code>uname -m</code>. If it says <code>mips</code>, also
-check the byte order: this prints <code>1</code> for little-endian (<code>mipsle</code>) and
-<code>2</code> for big-endian.</p>
-<pre><code>hexdump -s 5 -n 1 -e '1/1 "%d\n"' /bin/busybox</code></pre>
+<h1>Run your own server or relay</h1>
+<p>Most groups need nothing extra. Everyone with an iPhone in the same room: play <strong>Nearby</strong>. You have internet:
+pick <strong>Internet</strong>, and the app's official Five Nines servers do the rest. Anyone can host there, Android too.</p>
+<p>Run your own to put the board on a big screen, to play without internet, or to keep the games on a machine you
+control.</p>
 <div class="scroll">
 <table>
-  <tr><th><code>uname -m</code></th><th>Examples</th><th>Release file</th></tr>
-  <tr><td><code>mips</code>, little-endian</td><td>GL.iNet Opal, MediaTek MT7621/MT7628</td><td><code>linux_mipsle</code></td></tr>
-  <tr><td><code>aarch64</code></td><td>GL.iNet Beryl AX, Raspberry Pi 4</td><td><code>linux_arm64</code></td></tr>
-  <tr><td><code>mips</code>, big-endian</td><td>older Atheros/QCA</td><td><em>build:</em> <code>GOARCH=mips GOMIPS=softfloat</code></td></tr>
-  <tr><td><code>armv7l</code></td><td>Cortex-A7/A9 routers</td><td><em>build:</em> <code>GOARCH=arm GOARM=7</code></td></tr>
+  <tr><th>Who's in your group</th><th>What you need</th></tr>
+  <tr><td>Only iPhones, same room</td><td>Nothing: Nearby</td></tr>
+  <tr><td>At least one iPhone, plus Android phones, same room</td><td>A relay, with the iPhone hosting (or the official servers, or a Mac or Apple TV)</td></tr>
+  <tr><td>Only Android phones</td><td>A server: the official ones, or your own (a Mac, an Apple TV, or the Linux server)</td></tr>
+  <tr><td>A Mac or an Apple TV in the room</td><td>The Mac or Apple TV app: it is the server</td></tr>
+  <tr><td>Spread over several places</td><td>The official servers, or your own relay or server with HTTPS</td></tr>
 </table>
 </div>
-<p>Download it from the <a href="https://github.com/moensch/fivenines-relay/releases">releases
-page</a>. A wrong file just refuses to start (<em>Exec format error</em>), so trying one does no harm.
-To build it yourself (Option 3), e.g. for <code>mipsle</code>:</p>
-<pre><code>CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat \
-  go build -trimpath -ldflags "-s -w" -o fivenines-relay ./cmd/fivenines-relay</code></pre>
-<p><code>GOMIPS=softfloat</code> matters: many router chips have no floating-point unit (the Opal
-doesn't), and Go's default build can crash on them.</p>
 
-<h3>2. Log in over SSH</h3>
-<p>Set an admin password in the router's web UI first. Routers with older firmware run an old SSH
-server (Dropbear) that needs two tweaks before a current Mac or Linux will talk to it: allow its
-<code>ssh-rsa</code> host key, and use an RSA key instead of ed25519. Make a key just for the router
-and install it once (asks for the router password):</p>
-<pre><code>ssh-keygen -t rsa -b 3072 -f ~/.ssh/id_rsa_router
-ssh -o HostKeyAlgorithms=+ssh-rsa root@192.168.8.1 \
-  'cat >> /etc/dropbear/authorized_keys &amp;&amp; chmod 600 /etc/dropbear/authorized_keys' \
-  &lt; ~/.ssh/id_rsa_router.pub</code></pre>
-<p>Then add this to <code>~/.ssh/config</code>, so plain <code>ssh router</code> works:</p>
-<pre><code>Host router
-    HostName 192.168.8.1
-    User root
-    IdentityFile ~/.ssh/id_rsa_router
-    IdentitiesOnly yes
-    HostKeyAlgorithms +ssh-rsa
-    PubkeyAcceptedAlgorithms +ssh-rsa</code></pre>
-<p><code>192.168.8.1</code> is the GL.iNet default; stock OpenWrt uses <code>192.168.1.1</code>.
-<em>Tip: to stay online during setup, put the router in repeater mode (GL.iNet: Internet → Repeater)
-on your home Wi-Fi and connect your computer to the router's Wi-Fi.</em></p>
+<h2>Relay or server?</h2>
+<p>Every game has one <strong>referee</strong>: it runs the game and decides what counts.</p>
+<ul>
+  <li>A <strong>relay</strong> only passes messages between the phones. One phone in the game is the referee, and that phone must be
+      an iPhone. Android phones can join, but can't referee.</li>
+  <li>A <strong>server</strong> is the referee itself. No iPhone is needed. On a server that takes requests, anyone can host, Android
+      phones too.</li>
+</ul>
+<p><strong>If there is at least one iPhone in your group, a relay is enough for in-person play.</strong> The iPhone hosts over the
+relay, and everyone else, iPhones and Android phones, joins with the code. If you have an iPhone, you probably
+don't need a server. <strong>A group with only Android phones needs a server</strong>: the official ones, or your own.</p>
 
-<h3>3. Copy it over and start it at boot</h3>
-<p>From the unpacked release or the repo. The init script,
-<a href="https://github.com/moensch/fivenines-relay/blob/main/deploy/openwrt.init"><code>deploy/openwrt.init</code></a>,
-makes the relay an OpenWrt service: it starts at boot, restarts if it crashes, and logs to the system
-log.</p>
-<pre><code>scp -O fivenines-relay router:/usr/bin/fivenines-relay
-scp -O deploy/openwrt.init router:/etc/init.d/fivenines-relay
-ssh router 'chmod +x /usr/bin/fivenines-relay /etc/init.d/fivenines-relay'
-ssh router '/etc/init.d/fivenines-relay enable &amp;&amp; /etc/init.d/fivenines-relay start'
-curl http://192.168.8.1:9999/healthz     # {"ok":true,"players":0,"rooms":0}
-ssh router 'logread -e fivenines'        # its log</code></pre>
-<p><code>scp -O</code> uses the old copy protocol, because Dropbear has no SFTP. The relay listens on
-port 9999, because GL.iNet firmware already uses 8080. See what's taken with
-<code>ssh router netstat -tln</code> and change <code>-addr</code> in the init script if needed.</p>
-<p>To keep it through firmware upgrades (when you keep settings):</p>
-<pre><code>ssh router 'printf "%s\n" /usr/bin/fivenines-relay /etc/init.d/fivenines-relay /etc/dropbear/authorized_keys >> /etc/sysupgrade.conf'</code></pre>
+<h2>Got a Mac or an Apple TV? Use that</h2>
+<p>The Five Nines app for Mac and Apple TV is a host: it runs the game and shows the board on the big screen. It
+doesn't play itself; everyone plays on their phone.</p>
+<ol>
+  <li>Open Five Nines on the Mac or Apple TV and choose <strong>Host an incident</strong>. <strong>Internet</strong> is already selected: the Mac
+      or Apple TV is its own server. On a Mac, allow incoming connections if macOS asks.</li>
+  <li>The phones must be on the same Wi-Fi. On each phone, add the address the Mac or Apple TV shows (like
+      <code>192.168.1.20:8765</code>; see <em>Add a server in the app</em> below), or scan the QR code.</li>
+  <li>Join and tap the incident. The game starts when every player holds <strong>ACK</strong>.</li>
+</ol>
 
-<h3>4. Play</h3>
-<p>Everyone joins the router's Wi-Fi and enters <code>ws://192.168.8.1:9999</code> as the relay (your
-router's address and port). Plain <code>ws://</code> is fine here: the traffic never leaves the router,
-so there's no certificate to set up, and OpenWrt's firewall already lets its own Wi-Fi reach it while
-blocking the network upstream.</p>
-<p>No secret is set, so anyone on the router's Wi-Fi can use the relay. Behind a Wi-Fi password that's
-usually fine. To require one anyway, uncomment the <code>RELAY_SECRET</code> line in the init script
-and enter the same secret in the app.</p>
-<p>The same guide, with more detail, is
-<a href="https://github.com/moensch/fivenines-relay/blob/main/docs/openwrt.md">docs/openwrt.md</a> in the
-repo. Got it running on another router? Tell me which one and what you had to change, or open a pull
-request.</p>
+<h2 id="add">Add a server in the app</h2>
+<p>Open the server list: iPhone: <strong>Internet</strong>, then tap the server line under it. Android: <strong>SERVERS</strong>. Enter the
+address (like <code>192.168.1.20:8765</code>) and tap <strong>Add</strong>. It gets the ✓. A relay with a secret: swipe left on it (iPhone)
+or tap <strong>SECRET</strong> (Android) and enter the secret.</p>
 
-<h2>What the relay can see</h2>
-<p>Whoever runs a relay can see which games exist (their codes), the player ids that connect, and
-when. The relay forwards the game's messages (player names, what was pressed and, when a game ends,
-every player's game log for the host) without storing or logging them. Its own log is
-JSON lines on stdout: games opened and closed, joins and leaves, message counts. Run it yourself, or
-use one run by someone you trust. More in the <a href="../privacy/">privacy policy</a>.</p>
+<h2>For tinkerers</h2>
 
+<h3 id="server">The Linux server</h3>
+<p>No Mac or Apple TV? <code>fivenines-host</code> is the same host without a screen, for Linux on 64-bit x86 (<code>amd64</code>) and
+64-bit ARM (<code>arm64</code>: Raspberry Pi 3 and newer with a 64-bit OS, arm64 routers, ARM servers). There is no Mac
+version: on a Mac, use the app. Two modes:</p>
+<ul>
+  <li><strong>Its own incident</strong> (the default): one game, with a code it prints. Good for friends at home.</li>
+  <li><strong>Rooms on request</strong> (<code>--public</code>): anyone, Android too, taps <strong>Host</strong> and gets a fresh incident.</li>
+</ul>
+<p>With Docker (the same command on amd64 and arm64):</p>
+<pre><code>docker run -d --name fivenines --restart unless-stopped \
+  -p 8765:8765 -v fivenines-data:/data -e FIVENINES_ADVERTISE=192.168.1.20 \
+  ghcr.io/moensch/fivenines-host:latest --name party
+docker logs fivenines        # the incident code, the join link and the admin page</code></pre>
+<p>Add <code>--public</code> after <code>--name party</code> for rooms on request. Put your machine's address in <code>FIVENINES_ADVERTISE</code>, so the
+address and join link it prints point to your machine and not into the container. To update,
+pull the new image and start the container again, between games. When an app update changes the game, update the
+server too, or phones with the new app can't play on it.</p>
+<p>Or as a binary: one file, nothing to install, about 60 MB. Download it and <code>SHA256SUMS</code> from the
+<a href="https://github.com/moensch/fivenines-relay/releases/tag/host-v&lt;VERSION&gt;">releases</a> (named "Five Nines server").</p>
+<pre><code>sha256sum -c SHA256SUMS --ignore-missing
+chmod +x fivenines-host-linux-arm64          # or -amd64
+./fivenines-host-linux-arm64 --name party</code></pre>
+<p><code>--help</code> lists the options. Press Enter to start the game early, Ctrl-C to stop. The licences of the third-party
+code inside are in <code>THIRD-PARTY-NOTICES</code> next to the binaries.</p>
+<p>Over the internet, iPhones need HTTPS: put a reverse proxy with a certificate in front, like
+<a href="https://caddyserver.com">Caddy</a>, run the server with <code>--bind 127.0.0.1</code> (Docker: <code>-p 127.0.0.1:8765:8765</code>) and
+enter your domain in the app.</p>
+<pre><code>fivenines.example.com {
+	reverse_proxy localhost:8765
+}</code></pre>
+
+<h3 id="relay">The relay</h3>
+<p>The relay is small, public and open source:
+<a href="https://github.com/moensch/fivenines-relay">github.com/moensch/fivenines-relay</a>. It knows no game rules and never
+logs what's in the messages. A relay rarely needs updating: it doesn't know the game. It runs almost anywhere, also
+on MIPS travel routers like the GL.iNet Opal, where the Linux server doesn't.</p>
+<pre><code>docker run -d --restart unless-stopped -p 8080:8080 -e RELAY_SECRET=&lt;a long random string&gt; \
+  ghcr.io/moensch/fivenines-relay:latest</code></pre>
+<p>Binaries for Linux (amd64, arm64, mipsle) and macOS, setup, settings and HTTPS: its
+<a href="https://github.com/moensch/fivenines-relay/releases">releases</a> and
+<a href="https://github.com/moensch/fivenines-relay#readme">README</a>. Everyone adds the same relay; an iPhone hosts, the
+others join with its code.</p>
+
+<h3 id="router">No internet: a travel router</h3>
+<p>A travel router makes a pocket-sized game network. Run the relay on the router, everyone joins its Wi-Fi, and an
+iPhone hosts. No internet, no laptop. Handy on a train, at a campsite, or at a venue whose Wi-Fi stops phones from
+seeing each other. Step by step for OpenWrt and GL.iNet routers:
+<a href="https://github.com/moensch/fivenines-relay/blob/main/docs/openwrt.md">docs/openwrt.md</a>. An arm64 router can run the
+Linux server instead, for a group without an iPhone.</p>
+
+<h3>Who sees what</h3>
+<p>Whoever runs a relay or server can see which games exist (their codes), the player ids that connect, and when.
+Everything the phones send each other passes through it: player names, what was pressed and, when a game ends,
+every player's game log. A relay doesn't store or log the content. A server, being the referee, writes a game log
+like any host. Run your own, or use one run by someone you trust. More in the <a href="../privacy/">privacy policy</a>.</p>
 <p>Questions: <a href="mailto:fivenines@moens.ch">fivenines@moens.ch</a></p>
 </body>
 </html>
