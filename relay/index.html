@@ -40,8 +40,8 @@ control.</p>
 <table>
   <tr><th>Who's in your group</th><th>What you need</th></tr>
   <tr><td>Only iPhones, same room</td><td>Nothing: Nearby</td></tr>
-  <tr><td>At least one iPhone, plus Android phones, same room</td><td>The official servers. Without internet: a Mac or Apple TV, or a relay on a <a href="#router">travel router</a> with an iPhone hosting</td></tr>
-  <tr><td>Only Android phones</td><td>A server: the official ones, or your own (a Mac, an Apple TV, or the Linux server)</td></tr>
+  <tr><td>At least one iPhone, plus Android phones, same room</td><td>The official servers. Without internet: a Mac or Apple TV, or a <a href="#router">travel router</a></td></tr>
+  <tr><td>Only Android phones</td><td>A server: the official ones, or your own (a Mac, an Apple TV, the Linux server, or an arm64 <a href="#router">travel router</a>)</td></tr>
   <tr><td>A Mac or an Apple TV in the room</td><td>The Mac or Apple TV app: it is the server</td></tr>
   <tr><td>Spread over several places</td><td>The official servers, or your own relay or server with HTTPS</td></tr>
 </table>
@@ -102,6 +102,12 @@ chmod +x fivenines-host-linux-arm64          # or -amd64
 <p><code>--help</code> lists the options. Press Enter to start the game early, Ctrl-C to stop. The server is free to use
 and to pass on unmodified (<code>LICENSE</code>); the licences of the third-party code inside are in
 <code>THIRD-PARTY-NOTICES</code>. Both are next to the binaries.</p>
+<p>On Ubuntu or Debian, an install script sets it up as a systemd service that starts at boot, plus the relay if you
+want it (ports 8765 and 9999). Run it from your computer; it logs in over SSH:</p>
+<pre><code>git clone https://github.com/moensch/fivenines-relay &amp;&amp; cd fivenines-relay
+deploy/ubuntu/install.sh root@myserver --no-ble --code INC-123</code></pre>
+<p>Run it again to upgrade; your settings in <code>/etc/default/fivenines</code> are kept. Details:
+<a href="https://github.com/moensch/fivenines-relay/blob/main/docs/ubuntu.md">docs/ubuntu.md</a>.</p>
 <p>Over the internet, iPhones need HTTPS: put a reverse proxy with a certificate in front, like
 <a href="https://caddyserver.com">Caddy</a>, run the server with <code>--bind 127.0.0.1</code> (Docker: <code>-p 127.0.0.1:8765:8765</code>) and
 enter your domain in the app.</p>
@@ -113,7 +119,7 @@ enter your domain in the app.</p>
 <p>The relay is small, public and open source:
 <a href="https://github.com/moensch/fivenines-relay">github.com/moensch/fivenines-relay</a>. It knows no game rules and never
 logs what's in the messages. A relay rarely needs updating: it doesn't know the game. It runs almost anywhere, also
-on MIPS travel routers like the GL.iNet Opal, where the Linux server doesn't.</p>
+on MIPS <a href="#router">travel routers</a> like the GL.iNet Opal, where the Linux server doesn't.</p>
 <pre><code>docker run -d --restart unless-stopped -p 8080:8080 -e RELAY_SECRET=&lt;a long random string&gt; \
   ghcr.io/moensch/fivenines-relay:latest</code></pre>
 <p>Binaries for Linux (amd64, arm64, mipsle) and macOS, setup, settings and HTTPS: its
@@ -122,11 +128,22 @@ on MIPS travel routers like the GL.iNet Opal, where the Linux server doesn't.</p
 others join with its code.</p>
 
 <h3 id="router">No internet: a travel router</h3>
-<p>A travel router makes a pocket-sized game network. Run the relay on the router, everyone joins its Wi-Fi, and an
-iPhone hosts. No internet, no laptop. Handy on a train, at a campsite, or at a venue whose Wi-Fi stops phones from
-seeing each other. Step by step for OpenWrt and GL.iNet routers:
-<a href="https://github.com/moensch/fivenines-relay/blob/main/docs/openwrt.md">docs/openwrt.md</a>. An arm64 router can run the
-Linux server instead, for a group without an iPhone.</p>
+<p>A travel router makes a pocket-sized game network: everyone joins its Wi-Fi and plays through the router. No
+internet, no laptop. Handy on a train, at a campsite, or at a venue whose Wi-Fi stops phones from seeing each
+other.</p>
+<ul>
+  <li><strong>A 64-bit (arm64) router</strong>, like the GL.iNet Beryl AX (GL-MT3000), runs the server itself. No iPhone needed:
+      Android phones can play on their own. It needs about 30 MB of free memory and 100 MB of storage.</li>
+  <li><strong>A little MIPS router</strong>, like the GL.iNet Opal (GL-SFT1200), runs the relay, and an iPhone hosts.</li>
+</ul>
+<p>For the server on OpenWrt 24 or later, an install script does it all over SSH (the router needs internet for
+the install, not for playing):</p>
+<pre><code>git clone https://github.com/moensch/fivenines-relay &amp;&amp; cd fivenines-relay
+deploy/openwrt/install.sh root@192.168.8.1 --no-ble --code INC-123</code></pre>
+<p>It starts the server at boot and prints the code, the address for the phones (port 8765) and the link to the
+router's status page. Run it again to upgrade. Then join the router's Wi-Fi, add its address in the app and join
+the incident. Step by step, also for the relay on MIPS routers and for old GL.iNet firmware:
+<a href="https://github.com/moensch/fivenines-relay/blob/main/docs/openwrt.md">docs/openwrt.md</a>.</p>
 
 <h3>Who sees what</h3>
 <p>Whoever runs a relay or server can see which games exist (their codes), the player ids that connect, and when.
