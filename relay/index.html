@@ -99,8 +99,9 @@ server too, or phones with the new app can't play on it.</p>
 <pre><code>sha256sum -c SHA256SUMS --ignore-missing
 chmod +x fivenines-host-linux-arm64          # or -amd64
 ./fivenines-host-linux-arm64 --name party</code></pre>
-<p><code>--help</code> lists the options. Press Enter to start the game early, Ctrl-C to stop. The licences of the third-party
-code inside are in <code>THIRD-PARTY-NOTICES</code> next to the binaries.</p>
+<p><code>--help</code> lists the options. Press Enter to start the game early, Ctrl-C to stop. The server is free to use
+and to pass on unmodified (<code>LICENSE</code>); the licences of the third-party code inside are in
+<code>THIRD-PARTY-NOTICES</code>. Both are next to the binaries.</p>
 <p>Over the internet, iPhones need HTTPS: put a reverse proxy with a certificate in front, like
 <a href="https://caddyserver.com">Caddy</a>, run the server with <code>--bind 127.0.0.1</code> (Docker: <code>-p 127.0.0.1:8765:8765</code>) and
 enter your domain in the app.</p>
